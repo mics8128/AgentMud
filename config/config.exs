@@ -11,7 +11,7 @@ config :agent_mud,
   ecto_repos: [AgentMud.Repo],
   generators: [timestamp_type: :utc_datetime]
 
-# Configures the endpoint
+# Configure the endpoint
 config :agent_mud, AgentMudWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
@@ -20,10 +20,10 @@ config :agent_mud, AgentMudWeb.Endpoint,
     layout: false
   ],
   pubsub_server: AgentMud.PubSub,
-  live_view: [signing_salt: "Lf42aO2G"]
+  live_view: [signing_salt: "PM1RcH+H"]
 
-# Configures Elixir's Logger
-config :logger, :console,
+# Configure Elixir's Logger
+config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 

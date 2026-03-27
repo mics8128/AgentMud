@@ -12,9 +12,9 @@ defmodule AgentMud.Application do
       AgentMud.Repo,
       {DNSCluster, query: Application.get_env(:agent_mud, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: AgentMud.PubSub},
-      # Start a worker by calling: AgentMud.Worker.start_link(arg)
-      # {AgentMud.Worker, arg},
-      # Start to serve requests, typically the last entry
+      {Registry, keys: :unique, name: AgentMud.World.ChunkRegistry},
+      AgentMud.World.ChunkSupervisor,
+      AgentMud.Tick,
       AgentMudWeb.Endpoint
     ]
 
