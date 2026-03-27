@@ -9,11 +9,12 @@ defmodule AgentMud.Application do
   def start(_type, _args) do
     children = [
       AgentMudWeb.Telemetry,
-      AgentMud.Repo,
       {DNSCluster, query: Application.get_env(:agent_mud, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: AgentMud.PubSub},
       {Registry, keys: :unique, name: AgentMud.World.ChunkRegistry},
+      {Registry, keys: :unique, name: AgentMud.EntityRegistry},
       AgentMud.World.ChunkSupervisor,
+      AgentMud.EntitySupervisor,
       AgentMud.Tick,
       AgentMudWeb.Endpoint
     ]
