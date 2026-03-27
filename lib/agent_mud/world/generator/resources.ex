@@ -4,7 +4,7 @@ defmodule AgentMud.World.Generator.Resources do
   alias AgentMud.World.Tile
   alias AgentMud.World.Generator.Noise
 
-  @spec assign(Tile.t(), integer()) -> Tile.t()
+  @spec assign(Tile.t(), integer()) :: Tile.t()
   def assign(%Tile{} = tile, seed) do
     resources = generate_resources(tile, seed)
     %{tile | resources: resources}

@@ -4,7 +4,7 @@ defmodule AgentMud.World.Generator.Ruins do
   alias AgentMud.World.Tile
   alias AgentMud.World.Generator.Noise
 
-  @spec assign(Tile.t(), integer()) -> Tile.t()
+  @spec assign(Tile.t(), integer()) :: Tile.t()
   def assign(%Tile{} = tile, seed) do
     ruin_noise = Noise.fbm(tile.x * 0.002, tile.y * 0.002, seed: seed + 8000, octaves: 3, persistence: 0.5)
     rad_noise = Noise.fbm(tile.x * 0.003, tile.y * 0.003, seed: seed + 8500, octaves: 2, persistence: 0.4)
