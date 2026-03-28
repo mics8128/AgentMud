@@ -14,7 +14,14 @@ defmodule AgentMud.World.Generator do
     {moisture, temperature, water_flow, water_type} =
       Hydrology.generate(x, y, seed, tile.elevation)
 
-    tile = %{tile | moisture: moisture, temperature: temperature, water_flow: water_flow, water_type: water_type}
+    tile = %{
+      tile
+      | moisture: moisture,
+        temperature: temperature,
+        water_flow: water_flow,
+        water_type: water_type
+    }
+
     tile = Biome.assign(tile)
     tile = Resources.assign(tile, seed)
     tile = Ruins.assign(tile, seed)
@@ -26,8 +33,8 @@ defmodule AgentMud.World.Generator do
     start_x = cx * @chunk_size
     start_y = cy * @chunk_size
 
-    for tx <- (start_x)..(start_x + @chunk_size - 1),
-        ty <- (start_y)..(start_y + @chunk_size - 1),
+    for tx <- start_x..(start_x + @chunk_size - 1),
+        ty <- start_y..(start_y + @chunk_size - 1),
         into: %{} do
       {{tx, ty}, generate_tile(tx, ty, seed)}
     end

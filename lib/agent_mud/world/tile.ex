@@ -1,16 +1,36 @@
 defmodule AgentMud.World.Tile do
   @moduledoc false
 
-  @type biome :: :ocean | :lake | :river | :forest | :jungle | :grassland |
-                 :savanna | :desert | :tundra | :taiga | :mountain | :snow_peak |
-                 :wasteland | :ruins_zone | :radiation_zone
+  @type biome ::
+          :ocean
+          | :lake
+          | :river
+          | :forest
+          | :jungle
+          | :grassland
+          | :savanna
+          | :desert
+          | :tundra
+          | :taiga
+          | :mountain
+          | :snow_peak
+          | :wasteland
+          | :ruins_zone
+          | :radiation_zone
 
   @type terrain_detail :: :flat | :hills | :cliff | :valley | :ridge | :canyon
 
   @type water_type :: nil | :river | :lake | :ocean
 
-  @type vegetation_type :: nil | :grass | :bush | :deciduous_tree | :conifer_tree |
-                           :jungle_tree | :cactus | :dead_tree
+  @type vegetation_type ::
+          nil
+          | :grass
+          | :bush
+          | :deciduous_tree
+          | :conifer_tree
+          | :jungle_tree
+          | :cactus
+          | :dead_tree
 
   @type resource :: %{
           type: atom(),
