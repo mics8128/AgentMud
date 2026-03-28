@@ -60,28 +60,56 @@ defmodule AgentMudWeb.GameLive do
   end
 
   @impl true
-  def handle_event("key", %{"key" => key}, socket) do
-    {dx, dy} =
-      case key do
-        "ArrowLeft" -> {-1, 0}
-        "a" -> {-1, 0}
-        "ArrowRight" -> {1, 0}
-        "d" -> {1, 0}
-        "ArrowUp" -> {0, -1}
-        "w" -> {0, -1}
-        "ArrowDown" -> {0, 1}
-        "s" -> {0, 1}
-        _ -> {0, 0}
-      end
+  def handle_event("gather", _, socket) do
+    entity = socket.assigns.entity
 
-    if dx == 0 and dy == 0 do
-      {:noreply, socket}
-    else
-      handle_event(
-        "move",
-        %{"dx" => Integer.to_string(dx), "dy" => Integer.to_string(dy)},
-        socket
-      )
+    case EntityServer.gather(entity.id) do
+      {:ok, item_type} ->
+        new_entity = EntityServer.get_state(entity.id)
+        item_name = item_name(item_type)
+        {:noreply, add_log(socket, "採集了 #{item_name}")}
+      {:error, :no_resources} ->
+        {:noreply, add_log(socket, "這裡沒有可採集的資源")}
+      {:error, :insufficient_quota} ->
+        {:noreply, add_log(socket, "行動配額不足")}
+      {:error, reason} ->
+        {:noreply, add_log(socket, "採集失敗: #{inspect(reason)}")}
+    end
+  end
+
+  @impl true
+  def handle_event("consume", %{"item" => item}, socket) do
+    entity = socket.assigns.entity
+    item_type = String.to_atom(item)
+
+    case EntityServer.consume(entity.id, item_type) do
+      {:ok, _updated_entity} ->
+        new_entity = EntityServer.get_state(entity.id)
+        item_name = item_name(item_type)
+        {:noreply, socket |> assign(:entity, new_entity) |> add_log(socket, "消耗了 #{item_name}")}
+      {:error, :not_found} ->
+        {:noreply, add_log(socket, "沒有這個物品")}
+      {:error, :insufficient_quota} ->
+        {:noreply, add_log(socket, "行動配額不足")}
+      {:error, reason} ->
+        {:noreply, add_log(socket, "消耗失敗: #{inspect(reason)}")}
+    end
+  end
+
+  @impl true
+  def handle_event("key", %{"key" => key}, socket) do
+    case key do
+      "ArrowLeft" -> handle_event("move", %{"dx" => "-1", "dy" => "0"}, socket)
+      "a" -> handle_event("move", %{"dx" => "-1", "dy" => "0"}, socket)
+      "ArrowRight" -> handle_event("move", %{"dx" => "1", "dy" => "0"}, socket)
+      "d" -> handle_event("move", %{"dx" => "1", "dy" => "0"}, socket)
+      "ArrowUp" -> handle_event("move", %{"dx" => "0", "dy" => "-1"}, socket)
+      "w" -> handle_event("move", %{"dx" => "0", "dy" => "-1"}, socket)
+      "ArrowDown" -> handle_event("move", %{"dx" => "0", "dy" => "1"}, socket)
+      "s" -> handle_event("move", %{"dx" => "0", "dy" => "1"}, socket)
+      "g" -> handle_event("gather", %{}, socket)
+      "e" -> handle_event("consume", %{"item" => "water"}, socket)
+      _ -> {:noreply, socket}
     end
   end
 
@@ -312,10 +340,36 @@ defmodule AgentMudWeb.GameLive do
         <.bar label="HP" value={@entity.hp} max={@entity.max_hp} color="bg-red-600" />
         <.bar label="飢餓" value={@entity.hunger} max={100.0} color="bg-orange-600" />
         <.bar label="口渴" value={@entity.thirst} max={100.0} color="bg-blue-600" />
+        <.bar label="配額" value={@entity.action_quota} max={@entity.max_action_quota} color="bg-green-600" />
+      </div>
+      <div class="mt-2 text-xs">
+        <h3 class="font-bold text-green-300 mb-1">背包</h3>
+        <div class="text-green-400">
+          {if Enum.empty?(@entity.inventory), do: "空", else: render_inventory(@entity.inventory))}
+        </div>
       </div>
     </div>
     """
   end
+
+  defp render_inventory(inventory) do
+    inventory
+    |> Enum.sort_by(fn {item, count} -> -count end)
+    |> Enum.map(fn {item, count} ->
+      "#{item_name(item)} x#{count}"
+    end)
+    |> Enum.join(", ")
+  end
+
+  defp item_name(:water), do: "水"
+  defp item_name(:herb), do: "藥草"
+  defp item_name(:fish), do: "魚"
+  defp item_name(:ice), do: "冰"
+  defp item_name(:wood), do: "木材"
+  defp item_name(:stone), do: "石材"
+  defp item_name(:fiber), do: "纖維"
+  defp item_name(:scrap), do: "殘片"
+  defp item_name(other), do: Atom.to_string(other)
 
   attr :label, :string, required: true
   attr :value, :float, required: true
@@ -344,9 +398,42 @@ defmodule AgentMudWeb.GameLive do
       <h3 class="font-bold text-green-300 mb-1">所在地</h3>
       <%= if @tile do %>
         <p>{biome_label(@tile.biome)} - {biome_detail(@tile)}</p>
-        <p :if={length(@tile.resources) > 0} class="mt-1 text-green-500">
-          資源: {Enum.map_join(@tile.resources, ", ", &resource_name(&1.type))}
-        </p>
+
+        <div :if={length(@tile.resources) > 0} class="mt-2">
+          <h4 class="font-bold text-green-400 mb-1">可採集資源</h4>
+          <div class="space-y-1">
+            <%= for {resource_type, _deduction} <- gatherable_resources(@tile.resources) do %>
+              <div class="flex items-center gap-2">
+                <span>{resource_name(resource_type)}</span>
+                <button
+                  phx-click="gather"
+                  class="px-2 py-1 bg-green-700 hover:bg-green-600 rounded text-white text-xs"
+                >
+                  採集 (G)
+                </button>
+              </div>
+            <% end %>
+          </div>
+        </div>
+
+        <div :if={Enum.empty?(@entity.inventory) == false} class="mt-2">
+          <h4 class="font-bold text-green-400 mb-1">消耗物品</h4>
+          <div class="space-y-1">
+            <%= for {item_type, _count} <- consumable_items(@entity.inventory) do %>
+              <div class="flex items-center gap-2">
+                <span>{item_name(item_type)} x{@entity.inventory[item_type]}</span>
+                <button
+                  phx-click="consume"
+                  phx-value-item={Atom.to_string(item_type)}
+                  class="px-2 py-1 bg-blue-700 hover:bg-blue-600 rounded text-white text-xs"
+                >
+                  消耗 (E)
+                </button>
+              </div>
+            <% end %>
+          </div>
+        </div>
+
         <p :if={@tile.radiation_level > 0.1} class="mt-1 text-red-400">
           輻射: {:erlang.float_to_binary(@tile.radiation_level, decimals: 2)}
         </p>
@@ -355,6 +442,17 @@ defmodule AgentMudWeb.GameLive do
       <% end %>
     </div>
     """
+  end
+
+  defp gatherable_resources(resources) do
+    Enum.filter(resources, fn %{amount: amount} -> amount > 0 end)
+    |> Enum.map(fn %{type: type} -> {type, nil} end)
+  end
+
+  defp consumable_items(inventory) do
+    Enum.filter(inventory, fn {item_type, _count} ->
+      item_type in [:water, :herb, :fish, :ice]
+    end)
   end
 
   defp biome_detail(%{elevation: e, moisture: m, temperature: t}) do

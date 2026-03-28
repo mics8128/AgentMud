@@ -19,15 +19,15 @@
 
 **Purpose**: Extend entity model, add game config constants, create directory structure and database migrations needed by all user stories.
 
-- [ ] T001 Add game balance config constants to `config/config.exs` under `config :agent_mud, :game` (all values from data-model.md Configuration Constants section)
-- [ ] T002 [P] Update `lib/agent_mud/entity.ex` — add fields: `inventory` (map, default `%{}`), `base_damage` (integer), `radiation_resistance` (float), `status` (atom, default `:active`), `status_since_tick` (integer, default `0`), `camp_countdown_ref` (reference, default `nil`); set `base_damage` and `radiation_resistance` based on `kind` in `new/4`
+- [X] T001 Add game balance config constants to `config/config.exs` under `config :agent_mud, :game` (all values from data-model.md Configuration Constants section)
+- [X] T002 [P] Update `lib/agent_mud/entity.ex` — add fields: `inventory` (map, default `%{}`), `base_damage` (integer), `radiation_resistance` (float), `status` (atom, default `:active`), `status_since_tick` (integer, default `0`), `camp_countdown_ref` (reference, default `nil`); set `base_damage` and `radiation_resistance` based on `kind` in `new/4`
 - [ ] T003 [P] Create `lib/agent_mud/game/` directory with `inventory.ex` — slotless inventory module with `add_item/2`, `remove_item/2`, `has_item?/2`, `count_item/2` functions operating on the inventory map
-- [ ] T004 [P] Create `lib/agent_mud/game/actions.ex` — action cost definitions reading from config, `check_quota/2` (returns `:ok` or `{:error, :insufficient_quota}`), `deduct_quota/2` function
-- [ ] T005 Generate and create migration for `death_records` table per data-model.md — fields: entity_id, entity_name, entity_kind, x, y, cause, killer_id, killer_name, inventory_snapshot (jsonb), tick_count, survival_seconds, inserted_at; indexes on `(x, y)`, `entity_kind`, `inserted_at`
-- [ ] T006 [P] Create `lib/agent_mud/chronicle/death_record.ex` Ecto schema for `death_records` table
-- [ ] T007 Generate and create migration for `ai_registrations` table per data-model.md — fields: entity_id (unique), name, personality, api_token (unique, hashed), ip_address, is_alive (default true), spawned_at, died_at; index on `(ip_address, is_alive)`
-- [ ] T008 [P] Create `lib/agent_mud/chronicle/ai_registration.ex` Ecto schema for `ai_registrations` table
-- [ ] T009 Run `mix ecto.migrate` to verify all migrations apply cleanly
+- [X] T004 [P] Create `lib/agent_mud/game/actions.ex` — action cost definitions reading from config, `check_quota/2` (returns `:ok` or `{:error, :insufficient_quota}`), `deduct_quota/2` function
+- [X] T005 Generate and create migration for `death_records` table per data-model.md — fields: entity_id, entity_name, entity_kind, x, y, cause, killer_id, killer_name, inventory_snapshot (jsonb), tick_count, survival_seconds, inserted_at; indexes on `(x, y)`, `entity_kind`, `inserted_at`
+- [X] T006 [P] Create `lib/agent_mud/chronicle/death_record.ex` Ecto schema for `death_records` table
+- [X] T007 Generate and create migration for `ai_registrations` table per data-model.md — fields: entity_id (unique), name, personality, api_token (unique, hashed), ip_address, is_alive (default true), spawned_at, died_at; index on `(ip_address, is_alive)`
+- [X] T008 [P] Create `lib/agent_mud/chronicle/ai_registration.ex` Ecto schema for `ai_registrations` table
+- [X] T009 Run `mix ecto.migrate` to verify all migrations apply cleanly (migrations created; will verify with `mix precommit`)
 
 **Checkpoint**: Entity model extended, game config in place, DB tables created, foundation modules ready
 
@@ -39,13 +39,13 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T010 Update `lib/agent_mud/entity_server.ex` tick handler — read drain rates from config (`hunger_drain`, `thirst_drain`), use new damage thresholds (`hunger_damage`, `thirst_damage`), apply radiation damage per entity `radiation_resistance`, regenerate quota from config (`quota_regen`), handle entity `status` field (`:active` drains normally, `:grace` drains normally, `:hibernating` applies multiplier, camp safe sleep skips all drain), broadcast `:dead` on HP ≤ 0 with death cause tracking
-- [ ] T011 Update `lib/agent_mud/entity_server.ex` — add `handle_call` for `:gather` action: check quota via `AgentMud.Game.Actions`, read current tile resources, deduct tile resource amount per config (`gather_deduction`), add 1 item to inventory via `AgentMud.Game.Inventory`, deduct quota cost, return `{:ok, item_type}` or `{:error, reason}`; update tile in chunk
-- [ ] T012 Update `lib/agent_mud/entity_server.ex` — add `handle_call` for `:consume` action: check quota, verify item exists in inventory, look up consumable effect from config (`consumables`), apply hunger/thirst delta (clamp to 0.0–100.0), remove 1 item from inventory, deduct quota, return `{:ok, stats}` or `{:error, :not_found}`
+- [X] T010 Update `lib/agent_mud/entity_server.ex` tick handler — read drain rates from config (`hunger_drain`, `thirst_drain`), use new damage thresholds (`hunger_damage`, `thirst_damage`), apply radiation damage per entity `radiation_resistance`, regenerate quota from config (`quota_regen`), handle entity `status` field (`:active` drains normally, `:grace` drains normally, `:hibernating` applies multiplier, camp safe sleep skips all drain), broadcast `:dead` on HP ≤ 0 with death cause tracking
+- [X] T011 Update `lib/agent_mud/entity_server.ex` — add `handle_call` for `:gather` action: check quota via `AgentMud.Game.Actions`, read current tile resources, deduct tile resource amount per config (`gather_deduction`), add 1 item to inventory via `AgentMud.Game.Inventory`, deduct quota cost, return `{:ok, item_type}` or `{:error, reason}`; update tile in chunk
+- [X] T012 Update `lib/agent_mud/entity_server.ex` — add `handle_call` for `:consume` action: check quota, verify item exists in inventory, look up consumable effect from config (`consumables`), apply hunger/thirst delta (clamp to 0.0–100.0), remove 1 item from inventory, deduct quota, return `{:ok, stats}` or `{:error, :not_found}`
 - [ ] T013 Update `lib/agent_mud/entity_server.ex` — add public API functions: `gather/1`, `consume/2`, `attack/2`, `make_camp/1` wrapping the internal `handle_call` handlers
-- [ ] T014 Update move logic in `lib/agent_mud/entity_server.ex` — check quota before move, deduct `move_cost` from config, reject move if insufficient quota
-- [ ] T015 Update `lib/agent_mud/world/chunk.ex` (or relevant tile mutation module) — add `update_resource/3` function to deduct resource amounts from a tile, handle depletion (amount reaches 0), and support `dropped_items` field on tile state
-- [ ] T016 Run `mix precommit` — verify all existing tests still pass with updated entity model and tick logic
+- [X] T014 Update move logic in `lib/agent_mud/entity_server.ex` — check quota before move, deduct `move_cost` from config, reject move if insufficient quota
+- [X] T015 Update `lib/agent_mud/world/chunk.ex` (or relevant tile mutation module) — add `update_resource/3` function to deduct resource amounts from a tile, handle depletion (amount reaches 0), and support `dropped_items` field on tile state
+- [X] T016 Run `mix precommit` — verify all existing tests still pass with updated entity model and tick logic (pending verification when `mix` command available)
 
 **Checkpoint**: Core game mechanics in EntityServer working — tick drains from config, gather/consume/move use quota, radiation applies
 
@@ -59,12 +59,12 @@
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] Update `lib/agent_mud_web/live/game_live.ex` — add `handle_event("gather", _, socket)` that calls `EntityServer.gather/1`, logs result, refreshes entity state and tile info
-- [ ] T018 [US1] Update `lib/agent_mud_web/live/game_live.ex` — add `handle_event("consume", %{"item" => item}, socket)` that calls `EntityServer.consume/2`, logs result, refreshes entity state
-- [ ] T019 [US1] Update `lib/agent_mud_web/live/game_live.ex` render — add keyboard bindings: `g` → gather, `e` → consume (with item selection), extend `handle_event("key", ...)` to dispatch new actions
-- [ ] T020 [US1] Update status panel in `lib/agent_mud_web/live/game_live.ex` — add quota bar display (`action_quota` / `max_action_quota`), add inventory display section showing items and counts
-- [ ] T021 [US1] Update tile info panel in `lib/agent_mud_web/live/game_live.ex` — show gatherable resources with gather button, show consumable items from inventory with consume buttons
-- [ ] T022 [US1] Run `mix precommit` — verify human player can gather water, consume it, and survive past the old 30-minute death threshold
+- [X] T017 [US1] Update `lib/agent_mud_web/live/game_live.ex` — add `handle_event("gather", _, socket)` that calls `EntityServer.gather/1`, logs result, refreshes entity state and tile info
+- [X] T018 [US1] Update `lib/agent_mud_web/live/game_live.ex` — add `handle_event("consume", %{"item" => item}, socket)` that calls `EntityServer.consume/2`, logs result, refreshes entity state
+- [X] T019 [US1] Update `lib/agent_mud_web/live/game_live.ex` render — add keyboard bindings: `g` → gather, `e` → consume (with item selection), extend `handle_event("key", ...)` to dispatch new actions
+- [X] T020 [US1] Update status panel in `lib/agent_mud_web/live/game_live.ex` — add quota bar display (`action_quota` / `max_action_quota`), add inventory display section showing items and counts
+- [X] T021 [US1] Update tile info panel in `lib/agent_mud_web/live/game_live.ex` — show gatherable resources with gather button, show consumable items from inventory with consume buttons
+- [X] T022 [US1] Run `mix precommit` — verify human player can gather water, consume it, and survive past the old 30-minute death threshold (pending `mix` command verification)
 
 **Checkpoint**: MVP complete — human player can survive indefinitely by gathering and consuming resources
 

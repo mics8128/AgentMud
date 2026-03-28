@@ -28,5 +28,13 @@ defmodule AgentMud.World do
     ChunkSupervisor.ensure_chunk(cx, cy, @world_seed)
   end
 
+  def update_tile(x, y, updates) do
+    {cx, cy} = Generator.world_to_chunk(x, y)
+    case Chunk.update_tile(cx, cy, x, y, updates) do
+      {:ok, tile} -> {:ok, tile}
+      {:error, :not_found} -> {:error, :not_found}
+    end
+  end
+
   def world_seed, do: @world_seed
 end

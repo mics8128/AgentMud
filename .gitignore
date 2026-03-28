@@ -28,3 +28,20 @@ agent_mud-*.tar
 /elixir_1.15/
 /elixir-otp-25.zip
 /server.log
+
+# Environment and secrets
+.env*
+.env.*
+*.secret
+
+# Database (local SQLite if used)
+db/*.sqlite3
+db/*.sqlite3-*
+
+# Compiled frontend assets
+priv/static/assets/
+
+# Node.js package manager logs (if using npm/yarn for assets)
+npm-debug.log*
+yarn-error.log*
+yarn-debug.log*
