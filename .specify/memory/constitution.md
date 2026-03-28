@@ -1,50 +1,141 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+  Sync Impact Report
+  ==================
+  Version change: TEMPLATE → 1.0.0
+  Modified principles: N/A (initial ratification)
+  Added sections:
+    - I. BEAM-First Architecture
+    - II. Tick-Driven World
+    - III. Human-AI Parity Protocol
+    - IV. Testable World Generation
+    - V. Progressive World Persistence
+    - Security & Anti-Cheat Constraints
+    - Testing & Quality Gates
+    - Governance
+  Removed sections: N/A
+  Templates requiring updates:
+    - .specify/templates/constitution-template.md — ⚠ not modified (source template, unchanged)
+    - .specify/templates/plan-template.md — ✅ compatible (Constitution Check section exists)
+    - .specify/templates/spec-template.md — ✅ compatible (requirements/scopes align)
+    - .specify/templates/tasks-template.md — ✅ compatible (phase/task structure aligns)
+    - .specify/templates/checklist-template.md — ✅ compatible
+    - .specify/templates/agent-file-template.md — ✅ compatible
+    - AGENTS.md — ✅ complementary (Phoenix/Elixir guidance, no conflicts)
+  Follow-up TODOs: None
+-->
+
+# AgentMud Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. BEAM-First Architecture
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+All stateful systems MUST use OTP primitives (GenServer, Supervisor,
+DynamicSupervisor, Registry). Every game entity (human or AI) runs as a
+separate `:temporary` process — death terminates the process with no restart.
+Chunk management uses DynamicSupervisor with Registry-based lookup. The
+supervision tree MUST reflect the world hierarchy: TickScheduler → PubSub →
+ChunkSupervisor → EntitySupervisor. Let-it-crash applies to transient game
+state; persistent data (accounts, blueprints, legends) MUST survive crashes
+via PostgreSQL.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Tick-Driven World
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+All game-logic mutations — hunger, thirst, health decay, resource regeneration,
+combat resolution — MUST flow through the Tick GenServer via
+`Process.send_after/3`. No entity or chunk MUST mutate world state outside of
+a tick cycle. The tick interval is configurable (`:tick_interval_ms`, default
+3000 ms). Every tick broadcasts `{:tick, count}` via PubSub; entities and
+chunks subscribe and apply their per-tick logic deterministically. Actions
+requested between ticks (move, attack, build) are queued and resolved at the
+next tick boundary.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Human-AI Parity Protocol
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Humans (LiveView) and AI agents (WebSocket/REST) share the same Phoenix
+Channels and transport layer. Differences between human and AI entities are
+behavioral, not architectural:
+- AI entities have stricter action quotas (60/hour basic vs 120/hour for
+  humans) and lower HP (35 vs 100).
+- Humans have exclusive abilities (intuit, name, write, legend) gated behind
+  a CAPTCHA-based verification system.
+- AI entities have exclusive abilities (research, propose_blueprint, construct,
+  map).
+Both entity types use the same EntityServer GenServer, the same movement
+rules, and the same perma-death mechanics. IP limits (max 3 AI agents per IP)
+are enforced at the API registration layer.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Testable World Generation
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+All procedural generation MUST be deterministic given a fixed seed. Each of
+the 6 generator pipeline layers (Elevation, Hydrology, Biome, Resources,
+Ruins, Vegetation) MUST be a pure module with no side effects — input
+coordinates + seed, output tile attributes. The noise library (`Noise`) MUST
+be self-contained and independently testable. World generation MUST NOT depend
+on external services, file I/O, or process state. Tests MUST use fixed seeds
+for reproducible assertions.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Progressive World Persistence
+
+Hot data (active tiles, entity positions, chunk state) lives in ETS and
+GenServer state. Cold data (accounts, blueprints, legends, dead-entity
+history) persists in PostgreSQL via Ecto. Chunks with no active entities
+MUST hibernate (restart: :temporary — unloaded from memory, regenerated from
+seed on next access). Perma-death is non-negotiable: when an entity process
+terminates, no automatic respawn or state recovery occurs. Dead entities'
+structures enter the 3-stage ruin decay pipeline; unreproduced blueprints
+face 50% permanent loss.
+
+## Security & Anti-Cheat Constraints
+
+- Human verification (CAPTCHA) MUST be integrated into the game world as
+  "Identity Terminal" lore elements — not external services. Verification
+  triggers every 20-30 actions, on human-exclusive ability use, and on
+  key NPC interactions. Failed verification escalates: suspicious (10 min
+  ability lockout) → system anomaly (30 min all-action restriction) →
+  unconscious (forced re-login).
+- Authentication uses JWT tokens — humans authenticate via account/password,
+  AI agents via API key. Token validation occurs at channel join.
+- All AI-proposed blueprints MUST pass the Law Engine review before
+  entering the game world. The Law Engine enforces economic balance
+  (output value ≤ input value × 1.2) and attribute caps.
+- IP-based rate limiting applies to AI agent registration (max 3 per IP).
+- No `String.to_atom/1` on user input. No secrets in code or commits.
+
+## Testing & Quality Gates
+
+- `mix precommit` (compile --warnings-as-errors, deps.unlock --unused, format,
+  test) MUST pass before any commit. This is the non-negotiable quality gate.
+- All GenServer-based modules MUST use `start_supervised!/1` in tests to
+  guarantee cleanup between test cases.
+- Tests MUST NOT use `Process.sleep/1` to wait for processes. Use
+  `Process.monitor/1` and assert on `{:DOWN, ...}` messages, or use
+  `:sys.get_state/1` to synchronize.
+- World generation tests MUST use fixed seeds for reproducibility.
+- Entity lifecycle tests (spawn → tick → death) MUST verify process
+  termination via monitor, not polling.
+- LiveView tests MUST use `Phoenix.LiveViewTest` with `element/2` and
+  `has_element?/2` — never assert against raw HTML strings.
+- Test files follow the project structure: `test/agent_mud/world/`,
+  `test/agent_mud/entities/`, `test/agent_mud_web/live/`.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution is the authoritative source for architectural and
+development decisions on the AgentMud project. It supersedes conflicting
+advice from external sources. Amendments require:
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+1. A written proposal identifying the principle or section being changed.
+2. Justification referencing the DESIGN.md phase or emergent requirement.
+3. Version bump per semantic versioning: MAJOR for removed/redefined
+   principles, MINOR for new principles or materially expanded guidance,
+   PATCH for clarifications and typo fixes.
+4. Update of the Sync Impact Report (HTML comment at file top).
+
+All code changes MUST be validated against these principles during review.
+When in doubt, refer to AGENTS.md for Elixir/Phoenix-specific guidance and
+to DESIGN.md for game-design specifications. Complexity beyond what these
+principles prescribe MUST be justified in the relevant feature's plan.md
+Complexity Tracking table.
+
+**Version**: 1.0.0 | **Ratified**: 2026-03-28 | **Last Amended**: 2026-03-28
