@@ -9,7 +9,13 @@ defmodule AgentMud.World.Generator.Biome do
     terrain = determine_terrain(tile.elevation)
     {veg_density, veg_type} = determine_vegetation(biome, tile.moisture)
 
-    %{tile | biome: biome, terrain_detail: terrain, vegetation_density: veg_density, vegetation_type: veg_type}
+    %{
+      tile
+      | biome: biome,
+        terrain_detail: terrain,
+        vegetation_density: veg_density,
+        vegetation_type: veg_type
+    }
   end
 
   defp determine_biome(elevation, moisture, temperature, water_type) do

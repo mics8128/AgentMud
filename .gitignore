@@ -25,3 +25,6 @@ erl_crash.dump
 # Ignore package tarball (built via "mix hex.build").
 agent_mud-*.tar
 
+/elixir_1.15/
+/elixir-otp-25.zip
+/server.log

@@ -14,7 +14,10 @@ defmodule AgentMud.World.Generator.Hydrology do
 
   defp compute_moisture(x, y, seed, elevation) do
     base = Noise.fbm(x * 0.006, y * 0.006, seed: seed + 5000, octaves: 4, persistence: 0.5)
-    water_proximity = Noise.fbm(x * 0.004, y * 0.004, seed: seed + 5100, octaves: 2, persistence: 0.4)
+
+    water_proximity =
+      Noise.fbm(x * 0.004, y * 0.004, seed: seed + 5100, octaves: 2, persistence: 0.4)
+
     elev_penalty = if elevation > 0.6, do: 0.3, else: 0.0
 
     raw = base * 0.6 + water_proximity * 0.3 + (1.0 - elev_penalty) * 0.1

@@ -56,7 +56,17 @@ defmodule AgentMud.World.Generator.Noise do
   defp do_ridged(x, y, seed, octaves, lac, pers, acc, amp) do
     val = noise(x, y, seed + octaves * 47)
     ridged_val = 1.0 - abs(val * 2.0 - 1.0)
-    do_ridged(x * lac, y * lac, seed, octaves - 1, lac, pers, acc + amp * ridged_val * ridged_val, amp * pers)
+
+    do_ridged(
+      x * lac,
+      y * lac,
+      seed,
+      octaves - 1,
+      lac,
+      pers,
+      acc + amp * ridged_val * ridged_val,
+      amp * pers
+    )
   end
 
   defp hash(x, y, seed) do

@@ -91,12 +91,13 @@ defmodule AgentMud.EntityServer do
     new_hp = apply_survival(entity.hp, new_hunger, new_thirst)
     new_quota = min(entity.max_action_quota, entity.action_quota + 1)
 
-    new_entity = %{entity |
-      hunger: new_hunger,
-      thirst: new_thirst,
-      hp: new_hp,
-      action_quota: new_quota,
-      tick_count: tick_count
+    new_entity = %{
+      entity
+      | hunger: new_hunger,
+        thirst: new_thirst,
+        hp: new_hp,
+        action_quota: new_quota,
+        tick_count: tick_count
     }
 
     if new_hp <= 0 do

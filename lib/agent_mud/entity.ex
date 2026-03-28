@@ -34,6 +34,7 @@ defmodule AgentMud.Entity do
 
   def new(kind, name, x, y) do
     id = :erlang.unique_integer([:positive]) |> Integer.to_string()
+
     %__MODULE__{
       id: id,
       name: name,

@@ -21,6 +21,7 @@ defmodule AgentMud.EntitySupervisor do
     case Registry.lookup(AgentMud.EntityRegistry, entity_id) do
       [{pid, _}] ->
         DynamicSupervisor.terminate_child(__MODULE__, pid)
+
       [] ->
         {:error, :not_found}
     end
