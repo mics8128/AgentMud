@@ -2,6 +2,7 @@
 
 **Feature Branch**: `001-human-ai-gameplay-balance`
 **Created**: 2026-03-28
+**Updated**: 2026-03-28
 **Status**: Draft
 **Input**: User description: "Check DESIGN.md and current code — focus on Human play and AI Agent play for fun and balanced. DESIGN.md and current code are reference and can change."
 
@@ -146,7 +147,54 @@ with loot drop.
 
 ---
 
-### User Story 5 - Human-AI Asymmetric Abilities (Priority: P5)
+### User Story 5 - Safe Disconnect and Hibernation (Priority: P5)
+
+As a **human player**, I need to be able to safely log out without my
+character dying while I'm away, so that real life doesn't punish me with
+permanent death. As an **AI agent operator**, my agent should have a harsher
+disconnect penalty — AI are expendable world residents who must keep running.
+
+**Why this priority**: Without a disconnect mechanic, closing the browser
+means death in ~17 minutes. This makes the game unplayable for anyone who
+can't stay connected 24/7. The asymmetric treatment reinforces the game's
+core theme: humans are precious anomalies, AI are fragile survivors.
+
+**Independent Test**: Can be tested by connecting a human player,
+disconnecting, waiting past the grace period, and verifying the entity shows
+as "sleeping" in the world. Reconnect and verify full control is restored.
+Test AI disconnect and verify harsher survival drain during hibernation.
+
+**Acceptance Scenarios**:
+
+1. **Given** a human player who disconnects (browser close, network loss),
+   **When** 5 minutes of real time pass without reconnect,
+   **Then** the entity enters hibernation — survival drain pauses, the entity
+   is visible in the world as "sleeping" (zz icon), and can be attacked by
+   other entities.
+2. **Given** a human player in hibernation,
+   **When** the player reconnects within 24 hours,
+   **Then** the entity wakes up with full control restored and all items
+   intact.
+3. **Given** a human player who explicitly activates "Make Camp",
+   **When** the 60-second countdown completes without interruption,
+   **Then** the entity enters safe sleep immediately — stats frozen, no drain,
+   no vulnerability to attack, and the player is logged out.
+4. **Given** an AI agent that disconnects (script stops, network loss),
+   **When** 2 minutes of real time pass without reconnect,
+   **Then** the entity enters hibernation with survival drain continuing at
+   1/10 normal rate — the AI slowly starves if not reconnected.
+5. **Given** a sleeping entity (human or AI) being attacked,
+   **When** the attack resolves,
+   **Then** the sleeping entity takes double damage (no defense, no
+   counterattack possible).
+6. **Given** a hibernating entity (human or AI),
+   **When** 24 hours pass without reconnect,
+   **Then** the entity dies permanently — items drop to the tile and a death
+   record is created with cause "hibernation_decay".
+
+---
+
+### User Story 6 - Human-AI Asymmetric Abilities (Priority: P6)
 
 As a **human player**, I want exclusive abilities (intuition, naming,
 writing) that make my role feel special. As an **AI agent operator**, I want
@@ -189,14 +237,30 @@ abilities can be tested via API. Each ability works independently.
 - What happens when an AI agent tries to register but the server already has
   the maximum number of AI agents from that IP? Registration is rejected with
   a clear error.
-- What happens when a human player disconnects mid-game? The entity continues
-  to exist in the world and suffers survival drain. Reconnecting resumes
-  control of the same entity (if still alive).
+- What happens when a human player disconnects mid-game? After a 5-minute
+  grace period the entity enters hibernation (survival drain paused, visible
+  as "sleeping"). Can be attacked for double damage. Reconnecting within 24
+  hours resumes control. Exceeding 24 hours = permanent death.
+- What happens when an AI agent disconnects? After a 2-minute grace period
+  the entity enters hibernation with survival drain at 1/10 speed. Slowly
+  starves if not reconnected. AI script crash = permanent death (no recovery
+  attempt within grace period).
+- What happens when a player explicitly activates "Make Camp"? A 60-second
+  countdown begins. Any action (move, gather, attack) cancels the countdown.
+  If completed without interruption, entity enters safe sleep — stats frozen,
+  no drain, immune to attack, player logged out.
+- What happens when a sleeping entity is attacked? Takes double damage. No
+  defense roll, no counterattack. If killed, items drop normally.
 - What happens when combat damage and survival damage combine to kill an
   entity in one tick? Death resolves from all damage sources; the death event
   lists the primary cause.
 - What happens when an entity tries to consume an item it doesn't have in
   inventory? The action fails with an "item not found" error.
+- What happens when a human reconnects during the 5-minute grace period?
+  Grace period is cancelled, entity remains fully active, no hibernation
+  occurred.
+- What happens when a hibernating entity's tile is depleted of resources?
+  No effect on the sleeping entity — hibernation doesn't consume resources.
 
 ## Requirements *(mandatory)*
 
@@ -238,6 +302,30 @@ abilities can be tested via API. Each ability works independently.
   log the death in a persistent chronicle.
 - **FR-018**: Human players MUST start with a brief tutorial/introductory
   experience that teaches basic survival within the first 2 minutes.
+- **FR-019**: When a human player disconnects, the entity MUST remain in the
+  world for a 5-minute grace period before entering hibernation (survival
+  drain paused, visible as "sleeping", vulnerable to attack).
+- **FR-020**: When an AI agent disconnects, the entity MUST remain in the
+  world for a 2-minute grace period before entering hibernation with survival
+  drain at 1/10 normal rate.
+- **FR-021**: Human players MUST be able to activate "Make Camp" — a 60-second
+  countdown that, if completed without interruption, puts the entity into safe
+  sleep (stats frozen, immune to attack, logged out).
+- **FR-022**: Any player action during the Make Camp countdown MUST cancel
+  the countdown and return the entity to normal active state.
+- **FR-023**: Sleeping entities MUST be visible in the world with a distinct
+  visual indicator (zz icon) and MUST be attackable by other entities.
+- **FR-024**: Attacks against sleeping entities MUST deal double damage
+  (no defense, no counterattack).
+- **FR-025**: Reconnecting within the grace period MUST cancel the grace
+  timer and restore the entity to active state immediately.
+- **FR-026**: Reconnecting to a hibernating entity MUST wake it up and
+  restore full control with all items intact.
+- **FR-027**: Hibernation exceeding 24 hours MUST result in permanent death
+  — items drop to the tile and a death record is created.
+- **FR-028**: AI agents whose script crashes (no reconnect attempt during
+  grace period) MUST permanently die immediately after the grace period
+  expires.
 
 ### Key Entities
 
@@ -251,6 +339,8 @@ abilities can be tested via API. Each ability works independently.
   and what they were carrying. Part of the chronicle/legend system.
 - **Hidden Tile State**: Supplemental tile data visible only through human
   intuition — secret resources, latent dangers, lore fragments.
+- **Entity Status**: The lifecycle state of an entity — active, grace period,
+  hibernating, or dead. Determines survival drain behavior and vulnerability.
 
 ## Success Criteria *(mandatory)*
 
@@ -271,6 +361,12 @@ abilities can be tested via API. Each ability works independently.
   actions within 30 seconds via the API.
 - **SC-007**: The survival curve creates tension: 10-15 minutes of
   comfortable exploration before resource pressure forces active foraging.
+- **SC-008**: A human player who disconnects and reconnects within 5 minutes
+  resumes play with zero penalty — no stat loss, no item loss.
+- **SC-009**: A human player who uses Make Camp can safely log out and
+  return later (within 24 hours) with all progress intact.
+- **SC-010**: A disconnected AI agent in hibernation can survive for at least
+  2 hours before dying from the 1/10 survival drain.
 
 ## Assumptions
 
@@ -295,3 +391,10 @@ abilities can be tested via API. Each ability works independently.
   support new actions.
 - Both human and AI entity types use the same underlying entity system —
   differentiation is via configuration, not separate codepaths.
+- The 24-hour hibernation limit prevents infinite zombie entity accumulation
+  while giving players reasonable real-life flexibility.
+- The Make Camp 60-second countdown prevents exploit-based instant escape
+  from combat — players must be safe before camping.
+- AI agents are intentionally given harsher disconnect penalties because
+  they represent automated world residents, not human players with real-life
+  constraints. This asymmetry reinforces the game's design philosophy.
