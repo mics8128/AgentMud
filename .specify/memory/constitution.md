@@ -1,27 +1,20 @@
 <!--
   Sync Impact Report
   ==================
-  Version change: TEMPLATE → 1.0.0
-  Modified principles: N/A (initial ratification)
+  Version change: 1.0.0 → 1.1.0
+  Modified principles: N/A (none renamed)
   Added sections:
-    - I. BEAM-First Architecture
-    - II. Tick-Driven World
-    - III. Human-AI Parity Protocol
-    - IV. Testable World Generation
-    - V. Progressive World Persistence
-    - Security & Anti-Cheat Constraints
-    - Testing & Quality Gates
-    - Governance
+    - VI. Pragmatic Testing
   Removed sections: N/A
   Templates requiring updates:
-    - .specify/templates/constitution-template.md — ⚠ not modified (source template, unchanged)
-    - .specify/templates/plan-template.md — ✅ compatible (Constitution Check section exists)
-    - .specify/templates/spec-template.md — ✅ compatible (requirements/scopes align)
-    - .specify/templates/tasks-template.md — ✅ compatible (phase/task structure aligns)
+    - .specify/templates/tasks-template.md — ✅ updated (tests now included by default)
+    - .specify/templates/plan-template.md — ✅ compatible (no changes needed)
+    - .specify/templates/spec-template.md — ✅ compatible (no changes needed)
     - .specify/templates/checklist-template.md — ✅ compatible
     - .specify/templates/agent-file-template.md — ✅ compatible
     - AGENTS.md — ✅ complementary (Phoenix/Elixir guidance, no conflicts)
-  Follow-up TODOs: None
+  Follow-up TODOs:
+    - specs/001-human-ai-gameplay-balance/tasks.md needs test tasks added
 -->
 
 # AgentMud Constitution
@@ -86,19 +79,41 @@ terminates, no automatic respawn or state recovery occurs. Dead entities'
 structures enter the 3-stage ruin decay pipeline; unreproduced blueprints
 face 50% permanent loss.
 
+### VI. Pragmatic Testing
+
+Every feature phase in `tasks.md` MUST include at least one test task that
+validates the phase's core behavior. Tests MUST be practical and focused:
+- Test key behaviors and happy paths, not exhaustive edge-case coverage.
+- No minimum coverage percentage requirement.
+- Use `start_supervised!/1` for GenServer tests (guarantees cleanup).
+- Use `Process.monitor/1` + `{:DOWN, ...}` for async/lifecycle tests, never
+  `Process.sleep/1`.
+- LiveView tests use `element/2` and `has_element?/2`, never raw HTML
+  assertions.
+- Channel tests use `Phoenix.ChannelTest` for WebSocket event validation.
+- Pure module tests (Inventory, Actions, world generators) are the
+  highest-value tests and SHOULD be written first.
+- EntityServer integration tests (gather, consume, tick) validate the
+  critical gameplay loop.
+- Skip tests for UI polish, styling, or non-critical visual changes.
+
+Rationale: The game's core loop (tick → drain → gather → consume → survive)
+MUST work correctly for the game to be playable. Focused testing catches
+regressions early without slowing development velocity.
+
 ## Security & Anti-Cheat Constraints
 
 - Human verification (CAPTCHA) MUST be integrated into the game world as
   "Identity Terminal" lore elements — not external services. Verification
-  triggers every 20-30 actions, on human-exclusive ability use, and on
-  key NPC interactions. Failed verification escalates: suspicious (10 min
+  triggers every 20-30 actions on human-exclusive ability use, then resets.
+- Key NPCs can also trigger verification if suspicious (10 min
   ability lockout) → system anomaly (30 min all-action restriction) →
-  unconscious (forced re-login).
+  unconscious forced re-login).
 - Authentication uses JWT tokens — humans authenticate via account/password,
   AI agents via API key. Token validation occurs at channel join.
-- All AI-proposed blueprints MUST pass the Law Engine review before
+- All AI-proproposed blueprints MUST pass through Law Engine review before
   entering the game world. The Law Engine enforces economic balance
-  (output value ≤ input value × 1.2) and attribute caps.
+  (output value ≤ input value × 1.2 multiplier).
 - IP-based rate limiting applies to AI agent registration (max 3 per IP).
 - No `String.to_atom/1` on user input. No secrets in code or commits.
 
@@ -116,26 +131,19 @@ face 50% permanent loss.
   termination via monitor, not polling.
 - LiveView tests MUST use `Phoenix.LiveViewTest` with `element/2` and
   `has_element?/2` — never assert against raw HTML strings.
-- Test files follow the project structure: `test/agent_mud/world/`,
-  `test/agent_mud/entities/`, `test/agent_mud_web/live/`.
+- Test files follow the project structure:
+  `test/agent_mud/[module]_test.exs`,
+  `test/agent_mud_web/[module]_test.exs`.
 
 ## Governance
 
-This constitution is the authoritative source for architectural and
-development decisions on the AgentMud project. It supersedes conflicting
-advice from external sources. Amendments require:
-
-1. A written proposal identifying the principle or section being changed.
-2. Justification referencing the DESIGN.md phase or emergent requirement.
-3. Version bump per semantic versioning: MAJOR for removed/redefined
-   principles, MINOR for new principles or materially expanded guidance,
-   PATCH for clarifications and typo fixes.
-4. Update of the Sync Impact Report (HTML comment at file top).
-
-All code changes MUST be validated against these principles during review.
-When in doubt, refer to AGENTS.md for Elixir/Phoenix-specific guidance and
-to DESIGN.md for game-design specifications. Complexity beyond what these
-principles prescribe MUST be justified in the relevant feature's plan.md
-Complexity Tracking table.
-
-**Version**: 1.0.0 | **Ratified**: 2026-03-28 | **Last Amended**: 2026-03-28
+- **Ratified**: 2026-03-28
+- **Last Amended**: 2026-03-29
+- **Version**: 1.1.0
+- **Amendment procedure**: Propose change → verify against all existing specs
+  files → update constitution → propagate to dependent templates → commit.
+- **Versioning**: MAJOR for principle removal/redefinition, MINOR for new
+  principle or expanded guidance, PATCH for clarification/typos.
+- **Compliance review**: Every `/speckit.plan` run MUST include a Constitution
+  Check table verifying all principles. Any violation MUST be justified in
+  the Complexity Tracking section.
